@@ -213,9 +213,15 @@ cvs.addEventListener('mousedown', e=>{
 });
 
 /* ---------- 全局游戏状态 ---------- */
+function readHighScore(){
+  try {
+    const value = Number(localStorage.getItem('strike1942_hi'));
+    return Number.isFinite(value) && value >= 0 ? value : 0;
+  } catch { return null; }
+}
 const game = {
   state: 'title',           // title | playing | gameover | paused
-  score: 0, hi: +(localStorage.getItem('strike1942_hi')||0),
+  score: 0, hi: readHighScore() ?? 0,
   wave: 0, waveTimer: 0, waveQueue: [], betweenWaves: 0,
   pStreak: 0,               /* 自上次掉 P 以来的击杀数 —— P 保底用(跨波累计,不按波清零) */
   wavePDrop: 0,             /* 本波已掉 P 数 —— 每波保底最多补 1 个,避免 P 泛滥 */
@@ -769,7 +775,16 @@ function gameOver(){
   game.state='gameover'; Music.stop();
   const s=game.score;
   game.rank = s>=3000000?'S+':s>=1500000?'S':s>=800000?'A':s>=300000?'B':s>=100000?'C':'D';
-  if(game.score>game.hi){ game.hi=game.score; localStorage.setItem('strike1942_hi', game.hi); }
+  if(game.score>game.hi){
+    game.hi=game.score;
+    const stored = readHighScore();
+    if(stored !== null){
+      game.hi = Math.max(game.hi, stored);
+      if(game.hi > stored){
+        try { localStorage.setItem('strike1942_hi', game.hi); } catch { /* 本轮最高分仍保留在内存中 */ }
+      }
+    }
+  }
 }
 function togglePause(){
   if(game.state==='playing') game.state='paused';
