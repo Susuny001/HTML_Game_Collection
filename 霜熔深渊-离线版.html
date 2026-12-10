@@ -137,33 +137,36 @@
     shake=Math.min(30,shake+22); flash();
     for(var i=enemies.length-1;i>=0;i--){
       var e=enemies[i], dx=e.x-cx,dy=e.y-cy, d=Math.hypot(dx,dy);
-      if(d<R){ killEnemy(i, true); }
+      if(d<R){ killEnemy(e, true); }
     }
     P.reso=0;
   }
 
   function flash(){ var f=el('flash'); f.style.transition='none'; f.style.opacity='0.55'; requestAnimationFrame(function(){ f.style.transition='opacity .35s'; f.style.opacity='0'; }); }
 
-  function killEnemy(i, shock){
-    var e=enemies[i];
+  function killEnemy(e, fromShock){
+    var i=enemies.indexOf(e);
+    if(i<0)return;
+    enemies.splice(i,1);
+    e.removed=true;
     var hue = e.kind==='ice'?202: e.kind==='fire'?4: 280;
     addGas(e.x,e.y,e.r,hue,e.kind==='void'?16:6);
     // 连锁溅射
-    if(!shock){
-      for(var j=enemies.length-1;j>=0;j--){
-        if(j===i)continue;
-        var o=enemies[j], dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);
-        if(d<e.r+40){ o.hp-=P.chain; if(o.hp<=0){ enemies.splice(i,1); i=Math.min(i,enemies.length); killEnemy(j,false); continue; } }
+    if(!fromShock){
+      var neighbors=enemies.slice();
+      for(var j=neighbors.length-1;j>=0;j--){
+        var o=neighbors[j];
+        if(o.removed)continue;
+        var dx=o.x-e.x,dy=o.y-e.y,d=Math.hypot(dx,dy);
+        if(d<e.r+40){ o.hp-=P.chain; if(o.hp<=0)killEnemy(o,false); }
       }
     }
-    enemies.splice(i,1);
     kills++;
     P.combo++; P.comboT=2.2;
-    P.reso=Math.min(P.resoMax,P.reso+ (shock?0:(e.kind==='void'?18:e.kind==='ice'?5:3)) * P.resoGain);
+    P.reso=Math.min(P.resoMax,P.reso+ (fromShock?0:(e.kind==='void'?18:e.kind==='ice'?5:3)) * P.resoGain);
     if(e.kind==='void'){ for(var k=0;k<3;k++){ var c={x:e.x+rr(-12,12),y:e.y+rr(-12,12),vx:0,vy:0,kind:'fire',r:13,hp:30+elapsed,slow:0,burn:0,phase:rr(0,TAU),spin:rr(-1,1),sp:90}; enemies.push(c);} }
-    if(P.reso>=P.resoMax){ shock&&0; shock2(); }
+    if(!fromShock && P.reso>=P.resoMax)shock();
   }
-  function shock2(){ shock(); }
 
   function hurt(d){ if(P.inv>0)return; P.hp-=d; P.inv=0.5; shake=Math.min(26,shake+10); if(P.hp<=0){ P.hp=0; die(); } }
 
@@ -268,18 +271,19 @@
           if(e.slow>0 && e.burn>0){ e.hp-=P.dmg*1.5; addGas(e.x,e.y,e.r,280,4); rings.push({x:e.x,y:e.y,r:6,R:90,hue:280,life:1}); shake=Math.min(18,shake+4); }
           for(var k=enemies.length-1;k>=0;k--){ var o=enemies[k],dx3=o.x-bl.x,dy3=o.y-bl.y,d3=Math.hypot(dx3,dy3); if(d3<R && k!==j){ o.hp-=dmg*0.5; } }
           bl.pierce--; if(bl.pierce<=0){ bullets.splice(i,1); }
-          if(e.hp<=0){ killEnemy(j,false); }
+          if(e.hp<=0){ killEnemy(e,false); }
           break;
         }
       }
     }
     // 敌人
-    for(var m2=enemies.length-1;m2>=0;m2--){ var en=enemies[m2];
+    var moving=enemies.slice();
+    for(var m2=moving.length-1;m2>=0;m2--){ var en=moving[m2]; if(en.removed)continue;
       var ex=P.x-en.x,ey=P.y-en.y,ed=Math.hypot(ex,ey)||1;
       var sp=en.sp*(en.slow>0?0.45:1);
-      if(en.slow>0)en.slow-=dt; if(en.burn>0){ en.burn-=dt; en.hp-=18*dt; if(en.hp<=0){ killEnemy(m2,false); continue; } }
+      if(en.slow>0)en.slow-=dt; if(en.burn>0){ en.burn-=dt; en.hp-=18*dt; if(en.hp<=0){ killEnemy(en,false); continue; } }
       en.x+=ex/ed*sp*dt; en.y+=ey/ed*sp*dt; en.phase+=en.spin*dt;
-      if(ed<en.r+P.r*0.6){ hurt(en.kind==='void'?22:en.kind==='ice'?14:9); en.hp-=40; addGas(en.x,en.y,en.r,0,4); if(en.hp<=0)killEnemy(m2,false); }
+      if(ed<en.r+P.r*0.6){ hurt(en.kind==='void'?22:en.kind==='ice'?14:9); en.hp-=40; addGas(en.x,en.y,en.r,0,4); if(en.hp<=0)killEnemy(en,false); }
     }
     // 粒子
     for(var p=parts.length-1;p>=0;p--){ var pt=parts[p]; pt.x+=pt.vx*dt; pt.y+=pt.vy*dt; pt.vx*=0.94; pt.vy*=0.94; pt.a+=dt*3; pt.life-=pt.decay*dt; if(pt.life<=0)parts.splice(p,1); }
