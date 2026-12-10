@@ -102,7 +102,7 @@
   ];
 
   function reset(){
-    P={x:W/2,y:H/2,r:22,speed:260,hp:100,maxHp:100,jump:340,split:0,shots:1,cd:0.38,splash:62,ramp:0,phase:90,bspeed:1050,maxJump:7,chainBoom:false,reso:0,resoMax:100};
+    P={x:W/2,y:H/2,r:22,speed:260,hp:100,maxHp:100,jump:340,split:0,shots:1,cd:0.38,splash:62,ramp:0,phase:90,bspeed:1050,maxJump:7,chainBoom:false,reso:0,resoMax:100,inv:0};
     balls=[]; enemies=[]; parts=[]; rings=[]; lines=[]; floats=[];
     spawnT=0; elapsed=0; kills=0; combo=0; maxCombo=0; comboT=0; fireCd=0; parity=0; upLv=0; nextUp=12;
     dead=false; paused=false; shake=0;
@@ -193,6 +193,7 @@
   }
 
   function update(dt){
+    P.inv=Math.max(0,P.inv-dt);
     var dx=0,dy=0;
     if(keys['a']||keys['arrowleft'])dx--; if(keys['d']||keys['arrowright'])dx++;
     if(keys['w']||keys['arrowup'])dy--; if(keys['s']||keys['arrowdown'])dy++;
