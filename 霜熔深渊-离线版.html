@@ -269,9 +269,11 @@
           rings.push({x:bl.x,y:bl.y,r:4,R:R*0.6,hue:bl.kind==='ice'?202:4,life:1});
           // 冰火相遇 → 霜熔反应额外爆
           if(e.slow>0 && e.burn>0){ e.hp-=P.dmg*1.5; addGas(e.x,e.y,e.r,280,4); rings.push({x:e.x,y:e.y,r:6,R:90,hue:280,life:1}); shake=Math.min(18,shake+4); }
-          for(var k=enemies.length-1;k>=0;k--){ var o=enemies[k],dx3=o.x-bl.x,dy3=o.y-bl.y,d3=Math.hypot(dx3,dy3); if(d3<R && k!==j){ o.hp-=dmg*0.5; } }
+          var splashDeaths=[];
+          for(var k=enemies.length-1;k>=0;k--){ var o=enemies[k],dx3=o.x-bl.x,dy3=o.y-bl.y,d3=Math.hypot(dx3,dy3); if(d3<R && k!==j){ o.hp-=dmg*0.5; if(o.hp<=0)splashDeaths.push(o); } }
           bl.pierce--; if(bl.pierce<=0){ bullets.splice(i,1); }
           if(e.hp<=0){ killEnemy(e,false); }
+          for(var sk=0;sk<splashDeaths.length;sk++)killEnemy(splashDeaths[sk],false);
           break;
         }
       }
