@@ -695,7 +695,7 @@ const CHAPTERS = ['旭日海疆','落日群岛','午夜风暴','铁幕海峡','�
 const MUTS = [[8,'追踪导弹'],[18,'光刃侧炮'],[30,'光刃增程'],[50,'交叉火力'],
   [75,'八方风暴'],[100,'尾部反噬'],[140,'超载弹幕'],[200,'灭世火力'],[300,'虚空倾泻']];
 function startWave(n){
-  game.wave = n; game.waveQueue = []; game.betweenWaves = 0;
+  game.wave = n; game.waveTimer = 0; game.waveQueue = []; game.betweenWaves = 0;
   game.wavePDrop = 0;                       /* 每波最多补 1 个保底 P */
   /* pStreak 故意不在这里清零:按波清零会把"波末已积累的击杀进度"丢掉,
      导致偶发整波无 P。跨波累计后玩家最多连杀 4 架就必见 P,波界怎么切都不影响保底。 */
@@ -703,7 +703,7 @@ function startWave(n){
     const c = Math.floor((n-1)/5);
     game.stageN = c+1; game.stageName = CHAPTERS[c%CHAPTERS.length]; game.stageT = 2.4;
   }
-  if(n%5===0){ setTimeout(()=>{ if(game.state==='playing') spawnBoss(n/5); }, 2600);
+  if(n%5===0){ qPush(2.6, ()=>spawnBoss(n/5));
     /* boss 关配少量杂兵骚扰 */
     qPush(6, ()=>{ spawnEnemy('elite', W/2, 'strafe'); });
     return;
