@@ -206,7 +206,6 @@
     var rate=Math.max(0.07, 0.42 - elapsed*0.02);
     var cap=Math.min(360, 60+elapsed*5.0);
     spawnT-=dt; if(spawnT<=0 && enemies.length<cap){ var b=1+(elapsed>14?1:0)+(elapsed>38?1:0)+(elapsed>65?1:0); for(var z=0;z<b;z++)spawnEnemy(); spawnT=rate; }
-    if(elapsed>=nextUp){ nextUp+=Math.max(12,20-upLv*1.0); offerUp(); }
     // 弹珠链跳
     for(var bi=balls.length-1;bi>=0;bi--){ var b=balls[bi];
       if(!b.target){ b.target=nearest(b, b.hit, P.jump); }
@@ -251,6 +250,7 @@
     for(var r=rings.length-1;r>=0;r--){ var rg=rings[r]; rg.r+=(rg.R-rg.r)*Math.min(1,dt*12)+dt*120; rg.life-=dt*2; if(rg.life<=0)rings.splice(r,1); }
     for(var l=lines.length-1;l>=0;l--){ var ln=lines[l]; ln.life-=dt*4; if(ln.life<=0)lines.splice(l,1); }
     if(pendingFull && !dead){ fullChain(); }
+    if(!dead && elapsed>=nextUp){ nextUp+=Math.max(12,20-upLv*1.0); offerUp(); }
   }
 
   function gasDot(x,y,r,hue,a){ var gr=g.createRadialGradient(x,y,0,x,y,r);
