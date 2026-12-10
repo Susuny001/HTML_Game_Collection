@@ -102,7 +102,7 @@
   ];
 
   function reset(){
-    P={x:W/2,y:H/2,r:22,speed:260,hp:100,maxHp:100,jump:340,split:0,shots:1,cd:0.38,splash:62,ramp:0,phase:90,bspeed:1050,maxJump:7,chainBoom:false,reso:0,resoMax:100,inv:0};
+    P={x:W/2,y:H/2,r:22,speed:260,hp:100,maxHp:100,jump:340,split:0,shots:1,cd:0.38,splash:62,ramp:0,phase:1,bspeed:1050,maxJump:7,chainBoom:false,reso:0,resoMax:100,inv:0};
     balls=[]; enemies=[]; parts=[]; rings=[]; lines=[]; floats=[];
     spawnT=0; elapsed=0; kills=0; combo=0; maxCombo=0; comboT=0; fireCd=0; parity=0; upLv=0; nextUp=12;
     dead=false; paused=false; shake=0;
@@ -222,10 +222,10 @@
           e.hp-=dmg; e.flash=0.2;
           b.jumps++; combo++; comboT=1.6; if(combo>maxCombo)maxCombo=combo;
           var hue = opposite?285:(b.kind==='ice'?ICE:FIRE);
-          addGas(e.x,e.y,hue,6,60); addRing(e.x,e.y,P.splash*(opposite?1.6:1),hue);
+          addGas(e.x,e.y,hue,6,60); addRing(e.x,e.y,P.splash*(opposite?1.6*P.phase:1),hue);
           P.reso=Math.min(P.resoMax,P.reso+3);
           // 溅射 / 相变爆炸
-          var R=P.splash*(opposite?1.8:1);
+          var R=P.splash*(opposite?1.8*P.phase:1);
           for(var ei=enemies.length-1;ei>=0;ei--){ var o=enemies[ei]; if(o===e)continue;
             if(Math.hypot(o.x-e.x,o.y-e.y)<R){ o.hp-=dmg*(opposite?1.4:0.6); o.flash=0.15; if(o.hp<=0)killEnemy(o); } }
           if(P.chainBoom && opposite){ for(var cj=enemies.length-1;cj>=0;cj--){ var c=enemies[cj]; if(c===e)continue; if(Math.hypot(c.x-e.x,c.y-e.y)<R*1.4){ c.hp-=dmg; if(c.hp<=0)killEnemy(c); } } }
