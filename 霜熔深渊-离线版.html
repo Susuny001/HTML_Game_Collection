@@ -344,16 +344,16 @@
   }
 
   window.addEventListener('keydown',function(e){ var k=e.key.toLowerCase(); keys[k]=1;
-    if(k==='p'){ if(!dead&&!el('pick').classList.contains('show'))paused=!paused; }
+    if(k==='p' && !e.repeat){ if(!dead&&!el('pick').classList.contains('show'))paused=!paused; }
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0)e.preventDefault();
   });
   window.addEventListener('keyup',function(e){ keys[e.key.toLowerCase()]=0; });
   // 指针移动（桌面按住 / 触摸拖拽）
   var ptr=null;
   cv.addEventListener('pointerdown',function(e){ ptr={x:e.clientX,y:e.clientY}; });
-  cv.addEventListener('pointermove',function(e){ if(ptr){ P.x=e.clientX; P.y=e.clientY; } });
+  cv.addEventListener('pointermove',function(e){ if(ptr && !paused && !dead){ P.x=e.clientX; P.y=e.clientY; } });
   window.addEventListener('pointerup',function(){ ptr=null; });
-  cv.addEventListener('touchmove',function(e){ if(P){ var t=e.touches[0]; P.x=t.clientX; P.y=t.clientY; } e.preventDefault(); },{passive:false});
+  cv.addEventListener('touchmove',function(e){ if(P && !paused && !dead && e.touches.length){ var t=e.touches[0]; P.x=t.clientX; P.y=t.clientY; } e.preventDefault(); },{passive:false});
 
   el('again').onclick=function(){ reset(); };
 
