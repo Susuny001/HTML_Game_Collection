@@ -103,7 +103,8 @@
     P={x:W/2,y:H/2,r:26,speed:320,hp:100,maxHp:100,shots:1,cool:0,coolBase:0.32,fireCd:0,fireRadius:60,iceRadius:52,
        dmg:20,resoGain:1,reso:0,resoMax:100,shockR:280,combo:0,comboT:0,chain:70,ang:0,inv:0};
     enemies=[]; bullets=[]; parts=[]; rings=[];
-    spawnT=0; wave=0; elapsed=0; kills=0; dead=false; paused=false; shake=0; upgradeLevel=0;
+    spawnT=0; wave=0; elapsed=0; kills=0; dead=false; paused=false; shake=0; upgradeLevel=0; nextUpgrade=12;
+    el('lv').textContent='阶 · 1';
     el('over').className='center'; el('pick').className='center';
   }
 
@@ -193,7 +194,7 @@
     el('pick').className='center show'; paused=true;
   }
 
-  var nextUpgrade=12;
+  var nextUpgrade;
   function fireBullets(){
     // 自动索敌最近若干敌人发射
     if(enemies.length===0) return;

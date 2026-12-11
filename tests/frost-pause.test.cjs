@@ -9,7 +9,7 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 function game() {
   const noop = () => {};
   const elements = new Map();
-  const queue = [];
+  const queue = [], timers = [];
   let now = 0, lastTranslation;
   function target() {
     const handlers = {};
@@ -21,6 +21,9 @@ function game() {
   function element(id) {
     if (!elements.has(id)) {
       const e = Object.assign(target(), { style: {}, className: '' });
+      e.children = [];
+      e.appendChild = node => e.children.push(node);
+      Object.defineProperty(e, 'innerHTML', { set() { e.children.length = 0; } });
       e.classList = { contains: name => e.className.split(/\s+/).includes(name) };
       elements.set(id, e);
     }
@@ -34,10 +37,17 @@ function game() {
   const canvas = element('game');
   canvas.getContext = () => ctx;
   const math = Object.create(Math); math.random = () => 0.125;
-  vm.runInNewContext(script, { window, document: { getElementById: element }, Math: math,
+  vm.runInNewContext(script, { window, document: { getElementById: element, createElement: () => ({}) }, Math: math,
+    setTimeout: (fn, delay) => timers.push({ at: now + delay, fn }),
     requestAnimationFrame: fn => queue.push(fn) });
-  return { window, canvas, time: () => Number(element('time').textContent),
-    frame() { queue.shift()(now += 32); return lastTranslation; },
+  return { window, canvas, element, time: () => Number(element('time').textContent),
+    frame() {
+      now += 32;
+      for (const fn of queue.splice(0)) fn(now);
+      for (let i = timers.length - 1; i >= 0; i--)
+        if (timers[i].at <= now) timers.splice(i,1)[0].fn();
+      return lastTranslation;
+    },
     key(type, repeat = false) { window.send(type, { key: 'p', repeat }); }
   };
 }
@@ -90,4 +100,27 @@ test('losing focus ends a drag; a fresh drag still works', () => {
   c.send('pointerdown', { clientX: 520, clientY: 310 });
   c.send('pointermove', { clientX: 560, clientY: 340 });
   assert.deepEqual(g.frame(), [560,340]);
+});
+
+test('starting again resets both the upgrade clock and the displayed tier', () => {
+  const g = game();
+  function untilPanel(id) {
+    for (let i = 0; i < 2200; i++) {
+      if (g.element(id).classList.contains('show')) return g.time();
+      g.frame();
+    }
+    assert.fail(id + ' panel did not appear');
+  }
+  assert.equal(untilPanel('pick'), 12);
+  g.element('cards').children[0].onclick();
+  assert.equal(g.element('lv').textContent, '阶 · 2');
+  const corner = { clientX: 78, clientY: 20 };
+  g.canvas.send('pointerdown', corner); g.canvas.send('pointermove', corner);
+  untilPanel('over');
+  g.element('again').onclick();
+  const restartTier = g.element('lv').textContent;
+  assert.deepEqual([restartTier, untilPanel('pick')], ['阶 · 1', 12]);
+  g.element('cards').children[0].onclick();
+  assert.equal(g.element('lv').textContent, '阶 · 2');
+  assert.equal(untilPanel('pick'), 38);
 });
