@@ -6,11 +6,12 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.resolve(__dirname, '../霜熔深渊-离线版.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-function game() {
+function game(random = 0.125) {
   const noop = () => {};
   const elements = new Map();
   const queue = [], timers = [];
   let now = 0, lastTranslation;
+  const launches = [];
   function target() {
     const handlers = {};
     return {
@@ -30,17 +31,18 @@ function game() {
     return elements.get(id);
   }
   const ctx = new Proxy({
+    arc(x,y,r) { if (r === 7 && this.fillStyle === 'rgba(120,210,255,0.95)' && Math.abs(Math.hypot(x-400, y-300) - 560*0.032) < 0.001) launches.push(now); },
     translate(x,y) { lastTranslation = [x,y]; },
     createRadialGradient() { return { addColorStop: noop }; }
   }, { get: (o,k) => k in o ? o[k] : noop });
   const window = Object.assign(target(), { innerWidth: 800, innerHeight: 600 });
   const canvas = element('game');
   canvas.getContext = () => ctx;
-  const math = Object.create(Math); math.random = () => 0.125;
+  const math = Object.create(Math); math.random = () => random;
   vm.runInNewContext(script, { window, document: { getElementById: element, createElement: () => ({}) }, Math: math,
     setTimeout: (fn, delay) => timers.push({ at: now + delay, fn }),
     requestAnimationFrame: fn => queue.push(fn) });
-  return { window, canvas, element, time: () => Number(element('time').textContent),
+  return { window, canvas, element, launches, time: () => Number(element('time').textContent),
     frame() {
       now += 32;
       for (const fn of queue.splice(0)) fn(now);
@@ -123,4 +125,18 @@ test('starting again resets both the upgrade clock and the displayed tier', () =
   g.element('cards').children[0].onclick();
   assert.equal(g.element('lv').textContent, '阶 · 2');
   assert.equal(untilPanel('pick'), 38);
+});
+
+test('pulse upgrade reduces the delay between successive rendered projectiles', () => {
+  function afterPicking(name) {
+    const g=game(0.45);
+    for(let i=0;i<500&&!g.element('pick').classList.contains('show');i++)g.frame();
+    const card=g.element('cards').children.find(c=>c.innerHTML.includes(name)); assert.ok(card);
+    card.onclick(); g.launches.length=0;
+    for(let i=0;i<54;i++)g.frame();
+    return g.launches.slice(1).map((n,i)=>n-g.launches[i]);
+  }
+  const plain=afterPicking('熔核回响'), pulse=afterPicking('急速脉冲');
+  assert.ok(plain.length>=3 && pulse.length>=3);
+  assert.ok(Math.max(...pulse)<Math.min(...plain), JSON.stringify({plain,pulse}));
 });
