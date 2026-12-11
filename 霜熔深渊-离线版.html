@@ -350,6 +350,7 @@
   window.addEventListener('keyup',function(e){ keys[e.key.toLowerCase()]=0; });
   // 指针移动（桌面按住 / 触摸拖拽）
   var ptr=null;
+  window.addEventListener('blur',function(){ keys={}; ptr=null; });
   cv.addEventListener('pointerdown',function(e){ ptr={x:e.clientX,y:e.clientY}; });
   cv.addEventListener('pointermove',function(e){ if(ptr && !paused && !dead){ P.x=e.clientX; P.y=e.clientY; } });
   window.addEventListener('pointerup',function(){ ptr=null; });

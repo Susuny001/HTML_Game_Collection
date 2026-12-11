@@ -65,3 +65,29 @@ test('pointer and touch drag move the player only while playing', () => {
   c.send('touchmove', { touches: [{ clientX: 515, clientY: 352 }] });
   assert.deepEqual(g.frame(), [515,352]);
 });
+
+test('losing focus releases movement even when keyup goes to another window', () => {
+  const g = game(), start = g.frame();
+  g.window.send('keydown', { key: 'ArrowRight' });
+  const moving = g.frame();
+  assert.ok(moving[0] > start[0]);
+  g.window.send('blur');
+  g.window.send('focus');
+  assert.deepEqual(g.frame(), moving, 'no movement without a new press');
+  g.window.send('keydown', { key: 'ArrowRight' });
+  assert.ok(g.frame()[0] > moving[0]);
+});
+test('losing focus ends a drag; a fresh drag still works', () => {
+  const g = game(), c = g.canvas;
+  c.send('pointerdown', { clientX: 400, clientY: 300 });
+  c.send('pointermove', { clientX: 250, clientY: 200 });
+  const at = g.frame();
+  assert.deepEqual(at, [250,200]);
+  g.window.send('blur');
+  g.window.send('focus');
+  c.send('pointermove', { clientX: 520, clientY: 310 });
+  assert.deepEqual(g.frame(), at, 'hover is not a drag after losing focus');
+  c.send('pointerdown', { clientX: 520, clientY: 310 });
+  c.send('pointermove', { clientX: 560, clientY: 340 });
+  assert.deepEqual(g.frame(), [560,340]);
+});
